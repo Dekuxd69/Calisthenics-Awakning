@@ -250,3 +250,38 @@ test('player catches up after time in the background', async () => {
   assert.equal(r.index, rest0 + 1);
   assert.equal(stepSeconds(w, steps[r.index]), 0);
 });
+
+test('weight chart geometry and insights', async () => {
+  const { chartGeometry, insights } = await import('../progress');
+  assert.equal(chartGeometry([], 300, 120).line, '');
+  const one = chartGeometry([{ date: today, kg: 70 }], 300, 120);
+  assert.equal(one.points[0].x, 150);
+  const g = chartGeometry(
+    [
+      { date: today, kg: 80 },
+      { date: addDays(today, 10), kg: 76 },
+    ],
+    300,
+    120,
+  );
+  assert.equal(g.points[0].x, 8);
+  assert.equal(g.points[1].x, 292);
+  // Heavier is higher on screen (smaller y).
+  assert.ok(g.points[0].y < g.points[1].y);
+  assert.ok(g.line.startsWith('M8 '));
+  assert.ok(g.area.endsWith('Z'));
+  const ins = insights({
+    today,
+    todayDone: 1,
+    history: { [addDays(today, -1)]: { done: 2, total: 4 } },
+    workouts: [
+      { date: today, focus: 'push', sets: 10, totalSets: 10, seconds: 600, at: 0 },
+      { date: addDays(today, -7), focus: 'pull', sets: 5, totalSets: 10, seconds: 600, at: 0 },
+    ],
+  });
+  assert.equal(ins.consistency, 7);
+  assert.equal(ins.favouriteDay, 4);
+  assert.equal(ins.completion, 75);
+  assert.equal(ins.setsThisWeek, 10);
+  assert.equal(ins.setsLastWeek, 5);
+});

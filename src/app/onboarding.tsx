@@ -15,6 +15,7 @@ import {
   type Goal,
   type Sex,
 } from '../lib/profile';
+import { displayHeight, displayWeight, heightUnit, parseHeight, parseWeight, weightUnit, type Units } from '../lib/units';
 import { useStore } from '../store';
 import { ff, space, useStyles, useTheme, type Palette } from '../theme';
 
@@ -29,29 +30,41 @@ export default function Onboarding() {
   const [name, setName] = useState(p?.name ?? '');
   const [sex, setSex] = useState<Sex>(p?.sex ?? 'male');
   const [age, setAge] = useState(p ? String(p.age) : '');
-  const [height, setHeight] = useState(p ? String(p.heightCm) : '');
-  const [weight, setWeight] = useState(p ? String(p.weightKg) : '');
+  const [units, setUnits] = useState<Units>(state.settings.units);
+  const [height, setHeight] = useState(p ? String(displayHeight(p.heightCm, state.settings.units)) : '');
+  const [weight, setWeight] = useState(p ? String(displayWeight(p.weightKg, state.settings.units)) : '');
   const [goal, setGoal] = useState<Goal>(p?.goal ?? 'gain');
   const [activity, setActivity] = useState<Activity>(p?.activity ?? 'moderate');
   const [diet, setDiet] = useState<DietType>(p?.diet ?? 'nonveg');
   const [showErrors, setShowErrors] = useState(false);
 
-  const errors = validateProfile({ name, age, heightCm: height, weightKg: weight });
+  const errors = validateProfile({ name, age, heightCm: height, weightKg: weight }, units);
   const valid = Object.keys(errors).length === 0;
+
+  /** Switching units converts what's already typed, so nobody has to retype. */
+  const changeUnits = (next: Units) => {
+    if (next === units) return;
+    const h = parseHeight(height, units);
+    const w = parseWeight(weight, units);
+    if (Number.isFinite(h)) setHeight(String(displayHeight(h, next)));
+    if (Number.isFinite(w)) setWeight(String(displayWeight(w, next)));
+    setUnits(next);
+  };
 
   const save = () => {
     if (!valid) {
       setShowErrors(true);
       return;
     }
+    if (units !== state.settings.units) dispatch({ type: 'setSettings', settings: { units } });
     dispatch({
       type: 'setProfile',
       profile: {
         name: name.trim().slice(0, 24),
         sex,
         age: Math.round(parseNumber(age)),
-        heightCm: Math.round(parseNumber(height)),
-        weightKg: Math.round(parseNumber(weight) * 10) / 10,
+        heightCm: parseHeight(height, units),
+        weightKg: parseWeight(weight, units),
         goal,
         activity,
         diet,
@@ -99,12 +112,23 @@ export default function Onboarding() {
 
         <Field label="Name" value={name} onChangeText={setName} placeholder="Your name" maxLength={24} error={showErrors ? errors.name : undefined} testID="field-name" />
         <Segmented options={[{ value: 'male', label: 'Male', icon: 'male' }, { value: 'female', label: 'Female', icon: 'female' }]} value={sex} onChange={setSex} />
+        <View style={{ marginTop: space.md }}>
+          <Segmented<Units>
+            options={[
+              { value: 'metric', label: 'kg · cm' },
+              { value: 'imperial', label: 'lb · in' },
+            ]}
+            value={units}
+            onChange={changeUnits}
+            testIDPrefix="onboarding-units"
+          />
+        </View>
         <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.md }}>
           <NumberTile label="Age" value={age} onChangeText={setAge} keyboardType="number-pad" placeholder="25" maxLength={3} error={showErrors ? errors.age : undefined} testID="field-age" />
-          <NumberTile label="Height" unit="cm" value={height} onChangeText={setHeight} keyboardType="decimal-pad" placeholder="175" maxLength={5} error={showErrors ? errors.heightCm : undefined} testID="field-height" />
+          <NumberTile label="Height" unit={heightUnit(units)} value={height} onChangeText={setHeight} keyboardType="decimal-pad" placeholder={units === 'imperial' ? '69' : '175'} maxLength={5} error={showErrors ? errors.heightCm : undefined} testID="field-height" />
         </View>
         <View style={{ flexDirection: 'row', marginTop: space.sm }}>
-          <NumberTile label="Weight" unit="kg" value={weight} onChangeText={setWeight} keyboardType="decimal-pad" placeholder="70" maxLength={5} error={showErrors ? errors.weightKg : undefined} testID="field-weight" />
+          <NumberTile label="Weight" unit={weightUnit(units)} value={weight} onChangeText={setWeight} keyboardType="decimal-pad" placeholder={units === 'imperial' ? '155' : '70'} maxLength={5} error={showErrors ? errors.weightKg : undefined} testID="field-weight" />
         </View>
 
         <Text style={[styles.label, { marginTop: space.xl }]}>Goal</Text>

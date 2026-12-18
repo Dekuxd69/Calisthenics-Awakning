@@ -1,15 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Avatar } from '../../components/Avatar';
 import { Illustration, Pictogram } from '../../components/art/Illustrations';
 import { FOCUS_POSE } from '../../components/art/poses';
 import { Screen } from '../../components/Screen';
 import { useToast } from '../../components/Toast';
-import { Card, IconButton, IconDisc, ProgressBar, SectionHeader, T, tap, type IconName } from '../../components/ui';
+import { AnimatedNumber, Card, FadeIn, IconButton, IconDisc, ProgressBar, SectionHeader, T, tap, type IconName } from '../../components/ui';
 import { chestXp, dayFocus, FOCUS_LABEL, parseDateKey, type DailyGoal, type DayFocus } from '../../lib/goals';
 import { streak, weekStrip } from '../../lib/state';
+import { buildWorkout, estimateMinutes } from '../../lib/workouts';
 import { useNewId, useStore } from '../../store';
 import { ff, radius, space, useTheme } from '../../theme';
 
@@ -69,8 +70,14 @@ export default function Home() {
   const allDone = goals.length > 0 && doneCount === goals.length;
   const days = streak(state);
   const week = weekStrip(state);
-  const focus = dayFocus(new Date());
+  const focus = dayFocus(parseDateKey(today), state.settings.schedule);
   const warmupDone = 'warmup' in state.day.done;
+  const trainDone = 'train' in state.day.done;
+  const workout = useMemo(() => buildWorkout(focus, level.level), [focus, level.level]);
+  const workoutMinutes = estimateMinutes(workout, state.settings.restSeconds);
+  const sessionTitle = trainDone ? 'Session complete' : warmupDone ? workout.title : 'Daily warm-up';
+  const sessionGo = trainDone ? 'Done' : warmupDone ? `${workoutMinutes} min` : '5 min';
+  const openSession = () => router.push(warmupDone || trainDone ? '/workout' : '/warmup');
   const chestOpened = state.day.chest > 0;
   const name = state.profile?.name ?? 'Athlete';
 
@@ -125,7 +132,7 @@ export default function Home() {
           { v: state.xp, l: 'EXP' },
         ].map((s, i) => (
           <View key={s.l} style={[styles.statCell, i > 0 && { borderLeftWidth: 1, borderLeftColor: c.border }]} accessible accessibilityLabel={`${s.l} ${s.v}`}>
-            <Text style={[styles.statValue, { color: c.text }]}>{s.v}</Text>
+            {typeof s.v === 'number' ? <AnimatedNumber value={s.v} style={[styles.statValue, { color: c.text }]} /> : <Text style={[styles.statValue, { color: c.text }]}>{s.v}</Text>}
             <Text style={[styles.statLabel, { color: c.textFaint }]}>{s.l}</Text>
           </View>
         ))}
@@ -140,51 +147,75 @@ export default function Home() {
               key={d.date}
               style={[styles.day, { backgroundColor: c.surface, borderColor: d.today ? c.primary : 'transparent' }]}
               accessible
-              accessibilityLabel={`${date.toDateString()}${d.active ? ', trained' : ''}`}
+              accessibilityLabel={`${date.toDateString()}${d.active ? ', trained' : d.frozen ? ', streak freeze used' : ''}`}
             >
               <Text style={[styles.dayName, { color: d.today ? c.primaryText : c.textFaint }]}>{date.toLocaleDateString('en', { weekday: 'short' })}</Text>
               <Text style={[styles.dayNum, { color: c.text }]}>{date.getDate()}</Text>
-              <View style={[styles.dayDot, { backgroundColor: d.active ? c.primary : c.muted }]} />
+              {d.frozen && !d.active ? (
+                <Ionicons name="snow" size={10} color={c.primaryText} style={{ marginTop: 4 }} />
+              ) : (
+                <View style={[styles.dayDot, { backgroundColor: d.active ? c.primary : c.muted }]} />
+              )}
             </View>
           );
         })}
       </View>
 
       {/* Streak card */}
-      <Card style={styles.streakCard}>
-        <View style={{ flex: 1 }}>
-          <T v="h1">{days > 0 ? 'Keep it up!' : 'Start a streak'}</T>
-          <T color="dim" style={{ marginTop: 4 }}>
-            {days > 0 ? `${days} ${days === 1 ? 'day' : 'days'} in a row` : 'Finish one quest today'}
-          </T>
-          <View style={{ marginTop: space.md, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Ionicons name="trophy" size={14} color={c.primaryText} />
-            <T v="small" color="faint">
-              Best {state.bestStreak}
+      <FadeIn delay={60}>
+        <Card style={styles.streakCard}>
+          <View style={{ flex: 1 }}>
+            <T v="h1">{days > 0 ? 'Keep it up!' : 'Start a streak'}</T>
+            <T color="dim" style={{ marginTop: 4 }}>
+              {days > 0 ? `${days} ${days === 1 ? 'day' : 'days'} in a row` : 'Finish one quest today'}
             </T>
+            <View style={{ marginTop: space.md, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Ionicons name="trophy" size={14} color={c.primaryText} />
+              <T v="small" color="faint">
+                Best {state.bestStreak}
+              </T>
+              {state.pro.active ? (
+                <>
+                  <Ionicons name="snow" size={14} color={c.primaryText} style={{ marginLeft: space.sm }} />
+                  <T v="small" color="faint">
+                    {state.freeze.stock} {state.freeze.stock === 1 ? 'freeze' : 'freezes'}
+                  </T>
+                </>
+              ) : null}
+            </View>
           </View>
-        </View>
-        <Illustration name={days > 0 ? 'trophy' : 'flame'} size={112} />
-      </Card>
+          <Illustration name={days > 0 ? 'trophy' : 'flame'} size={112} />
+        </Card>
+      </FadeIn>
 
       {/* Today's session */}
-      <Pressable onPress={() => router.push('/warmup')} accessibilityRole="button" accessibilityLabel={warmupDone ? 'Warm-up done' : 'Start warm-up'} testID="start-session">
-        {({ pressed }) => (
-          <View style={[styles.session, { backgroundColor: c.primary }, pressed && { transform: [{ scale: 0.98 }] }]}>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.sessionLabel, { color: c.onPrimary }]}>{FOCUS_LABEL[focus].toUpperCase()}</Text>
-              <Text style={[styles.sessionTitle, { color: c.onPrimary }]}>{warmupDone ? 'Warmed up' : 'Daily warm-up'}</Text>
-              <View style={[styles.go, { backgroundColor: c.onPrimary }]}>
-                <Ionicons name={warmupDone ? 'checkmark' : 'play'} size={15} color={c.primary} />
-                <Text style={[styles.goText, { color: c.primary }]}>{warmupDone ? 'Done' : '5 min'}</Text>
+      <FadeIn delay={140}>
+        <Pressable
+          onPress={openSession}
+          onLongPress={() => router.push('/workout')}
+          accessibilityRole="button"
+          accessibilityLabel={`${FOCUS_LABEL[focus]}. ${sessionTitle}. ${sessionGo}`}
+          accessibilityHint={warmupDone ? undefined : 'Long press to go straight to the workout'}
+          testID="start-session"
+        >
+          {({ pressed }) => (
+            <View style={[styles.session, { backgroundColor: c.primary }, pressed && { transform: [{ scale: 0.98 }] }]}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.sessionLabel, { color: c.onPrimary }]}>{FOCUS_LABEL[focus].toUpperCase()}</Text>
+                <Text style={[styles.sessionTitle, { color: c.onPrimary }]}>{sessionTitle}</Text>
+                <View style={[styles.go, { backgroundColor: c.onPrimary }]}>
+                  <Ionicons name={trainDone ? 'checkmark' : 'play'} size={15} color={c.primary} />
+                  <Text style={[styles.goText, { color: c.primary }]}>{sessionGo}</Text>
+                </View>
+              </View>
+              <View style={[styles.sessionArt, { backgroundColor: 'rgba(10,10,10,0.08)' }]}>
+                <Pictogram pose={FOCUS_POSE[focus]} size={104} color={c.onPrimary} />
               </View>
             </View>
-            <View style={[styles.sessionArt, { backgroundColor: 'rgba(10,10,10,0.08)' }]}>
-              <Pictogram pose={FOCUS_POSE[focus]} size={104} color="#0A0A0A" />
-            </View>
-          </View>
-        )}
-      </Pressable>
+          )}
+        </Pressable>
+
+      </FadeIn>
 
       {/* Quests */}
       <SectionHeader

@@ -101,9 +101,13 @@ const PathNode = memo(function PathNode({ skill, status, done, current, offset, 
 });
 
 function StartBubble() {
-  const { c } = useTheme();
+  const { c, reduceMotion } = useTheme();
   const bob = useRef(new Animated.Value(0)).current;
   useEffect(() => {
+    if (reduceMotion) {
+      bob.setValue(0);
+      return;
+    }
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(bob, { toValue: 1, duration: 700, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
@@ -112,7 +116,7 @@ function StartBubble() {
     );
     loop.start();
     return () => loop.stop();
-  }, [bob]);
+  }, [bob, reduceMotion]);
   return (
     <Animated.View pointerEvents="none" style={[styles.bubble, { transform: [{ translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }) }] }]}>
       <View style={[styles.bubbleBox, { backgroundColor: c.surface, borderColor: c.primary }]}>

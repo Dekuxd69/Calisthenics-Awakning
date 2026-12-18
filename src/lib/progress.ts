@@ -92,3 +92,74 @@ export function workoutTotals(workouts: WorkoutLog[], today: string): Totals {
   }
   return { workouts: workouts.length, minutes: Math.round(minutes), sets, thisWeek, bestWeek: Math.max(0, ...Object.values(perWeek)) };
 }
+
+export interface ChartGeometry {
+  line: string;
+  area: string;
+  points: { x: number; y: number; date: string; kg: number }[];
+  min: number;
+  max: number;
+}
+
+/** SVG path data for a weight line chart in a width × height box. */
+export function chartGeometry(series: WeightPoint[], width: number, height: number, pad = 8): ChartGeometry {
+  if (series.length === 0) return { line: '', area: '', points: [], min: 0, max: 0 };
+  const kgs = series.map((p) => p.kg);
+  let min = Math.min(...kgs);
+  let max = Math.max(...kgs);
+  if (max - min < 2) {
+    // Keep small changes from looking like cliffs.
+    const mid = (max + min) / 2;
+    min = mid - 1;
+    max = mid + 1;
+  }
+  const t0 = parseDateKey(series[0].date).getTime();
+  const t1 = parseDateKey(series[series.length - 1].date).getTime();
+  const span = Math.max(1, t1 - t0);
+  const points = series.map((p) => {
+    const x = series.length === 1 ? width / 2 : pad + ((parseDateKey(p.date).getTime() - t0) / span) * (width - pad * 2);
+    const y = pad + (1 - (p.kg - min) / (max - min)) * (height - pad * 2);
+    return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, date: p.date, kg: p.kg };
+  });
+  const line = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x} ${p.y}`).join(' ');
+  const last = points[points.length - 1];
+  const area = `${line} L${last.x} ${height} L${points[0].x} ${height} Z`;
+  return { line, area, points, min, max };
+}
+
+export interface Insights {
+  /** Days with at least one quest in the last 28, as a percent. */
+  consistency: number;
+  /** Weekday trained on most, Sunday = 0, or null with no workouts. */
+  favouriteDay: number | null;
+  /** Average share of planned sets finished, as a percent. */
+  completion: number;
+  /** Sets in the last 7 days compared with the 7 before. */
+  setsThisWeek: number;
+  setsLastWeek: number;
+}
+
+export function insights(input: { today: string; todayDone: number; history: Record<string, { done: number; total: number }>; workouts: WorkoutLog[] }): Insights {
+  let active = input.todayDone > 0 ? 1 : 0;
+  for (let i = 1; i < 28; i++) if ((input.history[addDays(input.today, -i)]?.done ?? 0) > 0) active++;
+  const byDay = [0, 0, 0, 0, 0, 0, 0];
+  let ratio = 0;
+  let setsThisWeek = 0;
+  let setsLastWeek = 0;
+  const weekAgo = addDays(input.today, -6);
+  const twoWeeksAgo = addDays(input.today, -13);
+  for (const w of input.workouts) {
+    byDay[parseDateKey(w.date).getDay()]++;
+    ratio += w.totalSets > 0 ? Math.min(1, w.sets / w.totalSets) : 0;
+    if (w.date >= weekAgo && w.date <= input.today) setsThisWeek += w.sets;
+    else if (w.date >= twoWeeksAgo && w.date < weekAgo) setsLastWeek += w.sets;
+  }
+  const most = Math.max(...byDay);
+  return {
+    consistency: Math.round((active / 28) * 100),
+    favouriteDay: most > 0 ? byDay.indexOf(most) : null,
+    completion: input.workouts.length ? Math.round((ratio / input.workouts.length) * 100) : 0,
+    setsThisWeek,
+    setsLastWeek,
+  };
+}
