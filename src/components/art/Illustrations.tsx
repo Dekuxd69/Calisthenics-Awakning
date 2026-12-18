@@ -6,21 +6,31 @@ import { Image, View, type ImageSourcePropType } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { POSES, type PoseId } from './poses';
 import { Body, FarLimbs, Props } from './LayeredArt';
+import { useTheme } from '../../theme';
 
 export type IllustrationName = 'trophy' | 'chest' | 'chestOpen' | 'flame' | 'coin';
 
 const CUSTOM: Partial<Record<IllustrationName, ImageSourcePropType>> = {};
 
-const L1 = '#E4FF7A';
-const L2 = '#C6F432';
-const L3 = '#86AE0E';
-const L4 = '#4E6A00';
+/** Light to dark shades of the accent, so the art follows the chosen colour. */
+function useShades() {
+  const { c } = useTheme();
+  return { L1: c.primaryLight, L2: c.primary, L3: c.primaryDeep, L4: shade(c.primaryDeep, 0.45) };
+}
+
+/** Darkens a #RRGGBB colour by mixing it with black. */
+function shade(hex: string, amount: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = (v: number) => Math.round(v * (1 - amount)).toString(16).padStart(2, '0');
+  return `#${ch((n >> 16) & 255)}${ch((n >> 8) & 255)}${ch(n & 255)}`;
+}
 
 function useGid() {
   return `g${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
 }
 
 function Lime({ id }: { id: string }) {
+  const { L1, L2, L3 } = useShades();
   return (
     <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
       <Stop offset="0" stopColor={L1} />
@@ -31,6 +41,7 @@ function Lime({ id }: { id: string }) {
 }
 
 function Trophy({ id }: { id: string }) {
+  const { L1, L2, L3, L4 } = useShades();
   return (
     <>
       <Defs>
@@ -61,6 +72,7 @@ function Trophy({ id }: { id: string }) {
 }
 
 function Chest({ id, open }: { id: string; open: boolean }) {
+  const { L1, L2, L3, L4 } = useShades();
   return (
     <>
       <Defs>
@@ -124,6 +136,7 @@ function Flame({ id }: { id: string }) {
 }
 
 function Coin({ id }: { id: string }) {
+  const { L1, L2, L3, L4 } = useShades();
   return (
     <>
       <Defs>

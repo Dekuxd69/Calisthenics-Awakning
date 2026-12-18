@@ -10,20 +10,20 @@ import { radius, space, useTheme } from '../theme';
 import { RankBadge } from './RankBadge';
 import { Button, T, tap } from './ui';
 
-const CONFETTI = ['#C6F432', '#E4FF7A', '#86AE0E', '#FFFFFF', '#C6F432', '#3A3A3A'];
-
 function Confetti({ run }: { run: number }) {
+  const { c } = useTheme();
+  const colors = [c.primary, c.primaryLight, c.primaryDeep, '#FFFFFF', c.primary, '#3A3A3A'];
   const pieces = useMemo(
     () =>
       Array.from({ length: 28 }, (_, i) => ({
         x: (Math.random() - 0.5) * 320,
         y: -160 - Math.random() * 160,
         r: Math.random() * 540 - 270,
-        color: CONFETTI[i % CONFETTI.length],
+        color: colors[i % colors.length],
         w: 6 + Math.random() * 6,
       })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [run],
+    [run, c.primary],
   );
   const t = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -57,7 +57,7 @@ function Confetti({ run }: { run: number }) {
 /** Level-up and new-badge celebrations, one at a time. */
 export function Celebration() {
   const { state, level, dispatch } = useStore();
-  const { c } = useTheme();
+  const { c, reduceMotion } = useTheme();
   const levelUp = !!state.profile && level.level > state.seenLevel;
   const badgeId = !levelUp && state.profile ? pendingBadge(state) : null;
   const badge = badgeId ? BADGE_BY_ID[badgeId] : null;
@@ -68,9 +68,13 @@ export function Celebration() {
   useEffect(() => {
     if (!visible) return;
     tap('success');
+    if (reduceMotion) {
+      pop.setValue(1);
+      return;
+    }
     pop.setValue(0);
     Animated.spring(pop, { toValue: 1, friction: 5, tension: 80, useNativeDriver: true }).start();
-  }, [visible, key, pop]);
+  }, [visible, key, pop, reduceMotion]);
 
   const close = () => (levelUp ? dispatch({ type: 'ackLevel' }) : badgeId ? dispatch({ type: 'ackBadge', id: badgeId }) : undefined);
   const oldRank = rankForLevel(state.seenLevel);
@@ -80,7 +84,7 @@ export function Celebration() {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
       <View style={[styles.backdrop, { backgroundColor: c.overlay }]}>
-        {visible ? <Confetti run={key.length + level.level} /> : null}
+        {visible && !reduceMotion ? <Confetti run={key.length + level.level} /> : null}
         <View style={[styles.card, { backgroundColor: c.surface }]}>
           <Animated.View style={{ alignItems: 'center', transform: [{ scale: pop }] }}>
             {rankUp ? (

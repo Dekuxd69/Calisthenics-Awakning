@@ -16,7 +16,7 @@ import {
   type Sex,
 } from '../lib/profile';
 import { useStore } from '../store';
-import { ff, LIME, space, useStyles, useTheme, type Palette } from '../theme';
+import { ff, space, useStyles, useTheme, type Palette } from '../theme';
 
 export default function Onboarding() {
   const { c: colors } = useTheme();
@@ -66,9 +66,9 @@ export default function Onboarding() {
     return (
       <Screen edges={['top', 'bottom']}>
         <View style={styles.heroArt}>
-          <LayeredArt pose="frontLever" color={LIME} size={170} sparkles depth={10} state="done" style={{ position: 'absolute', top: 0, left: 0 }} />
-          <LayeredArt pose="planche" color={LIME} size={124} depth={6} surface={colors.surface} style={{ position: 'absolute', top: 120, right: 0 }} />
-          <LayeredArt pose="humanFlag" color={LIME} size={104} depth={14} surface={colors.surface} style={{ position: 'absolute', top: 196, left: 36 }} />
+          <LayeredArt pose="frontLever" color={colors.primary} size={170} sparkles depth={10} state="done" style={{ position: 'absolute', top: 0, left: 0 }} />
+          <LayeredArt pose="planche" color={colors.primary} size={124} depth={6} surface={colors.surface} style={{ position: 'absolute', top: 120, right: 0 }} />
+          <LayeredArt pose="humanFlag" color={colors.primary} size={104} depth={14} surface={colors.surface} style={{ position: 'absolute', top: 196, left: 36 }} />
         </View>
         <T v="label" color="lime" style={{ marginTop: space.lg }}>
           CALISTHENICS AWAKENING

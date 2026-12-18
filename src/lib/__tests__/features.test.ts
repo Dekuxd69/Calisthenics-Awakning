@@ -204,3 +204,49 @@ test('old saves upgrade without a burst of badge celebrations', () => {
   assert.equal(sneaky.settings.accent, 'lime');
   assert.deepEqual(sneaky.settings.schedule, DEFAULT_SCHEDULE);
 });
+
+test('reminders skip a finished or past today and name each day', async () => {
+  const { upcomingReminders, formatClock } = await import('../reminders');
+  const morning = new Date(2026, 10, 26, 9, 0);
+  const base = { hour: 18, minute: 30, schedule: DEFAULT_SCHEDULE };
+  const a = upcomingReminders({ ...base, now: morning, doneToday: false });
+  assert.equal(a.length, 7);
+  assert.equal(a[0].at.getDate(), 26);
+  assert.equal(a[0].at.getHours(), 18);
+  const b = upcomingReminders({ ...base, now: morning, doneToday: true });
+  assert.equal(b[0].at.getDate(), 27);
+  const late = upcomingReminders({ ...base, now: new Date(2026, 10, 26, 20, 0), doneToday: false });
+  assert.equal(late[0].at.getDate(), 27);
+  // Sunday is a rest day in the default plan.
+  const sunday = a.find((s) => s.at.getDay() === 0)!;
+  assert.equal(sunday.title, 'Recovery day');
+  assert.equal(formatClock(18, 5), '6:05 PM');
+  assert.equal(formatClock(0, 0), '12:00 AM');
+});
+
+test('player catches up after time in the background', async () => {
+  const { advanceTimed, stepSeconds } = await import('../workouts');
+  const w = buildWorkout('push', 1); // push-ups ×4, pike ×3, dips ×3, plank 3×30s
+  const steps = workoutSteps(w, 60);
+  // Find the first plank set.
+  const plank = steps.findIndex((s) => s.kind === 'set' && w.exercises[s.exercise].id === 'plank');
+  assert.equal(stepSeconds(w, steps[plank]), 30);
+  const t0 = 1_000_000;
+  // Still holding: nothing changes.
+  let r = advanceTimed(w, steps, plank, t0 + 30_000, t0 + 10_000);
+  assert.deepEqual(r, { index: plank, endAt: t0 + 30_000, setsAdded: 0, finished: false });
+  // 100 s later: plank (30) + rest (60) done, now 10 s into the second plank.
+  r = advanceTimed(w, steps, plank, t0 + 30_000, t0 + 100_000);
+  assert.equal(r.index, plank + 2);
+  assert.equal(r.setsAdded, 1);
+  assert.equal(r.endAt, t0 + 120_000);
+  // Way later: every remaining timed step is done and the workout is finished.
+  r = advanceTimed(w, steps, plank, t0 + 30_000, t0 + 10_000_000);
+  assert.ok(r.finished);
+  assert.equal(r.setsAdded, 3);
+  // A rest that runs out stops at the next rep set.
+  const rest0 = steps.findIndex((s) => s.kind === 'rest');
+  r = advanceTimed(w, steps, rest0, t0 + 60_000, t0 + 500_000);
+  assert.equal(r.index, rest0 + 1);
+  assert.equal(stepSeconds(w, steps[r.index]), 0);
+});

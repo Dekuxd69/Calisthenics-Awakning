@@ -134,3 +134,36 @@ export function workoutSteps(w: Workout, restSeconds: number): Step[] {
   });
   return steps;
 }
+
+/** Seconds a step runs by itself: a rest, a timed hold, or 0 for a rep set that waits for "done". */
+export function stepSeconds(w: Workout, step: Step | undefined): number {
+  if (!step) return 0;
+  if (step.kind === 'rest') return step.seconds;
+  const e = w.exercises[step.exercise];
+  return e.reps === 0 ? e.seconds : 0;
+}
+
+/**
+ * Catches the player up with the clock. From step `index`, which ends at `endAt`, it runs through
+ * every timed step whose time has passed, counting finished holds, and stops at the first step
+ * still running or at a rep set (which waits for the user).
+ */
+export function advanceTimed(
+  w: Workout,
+  steps: Step[],
+  index: number,
+  endAt: number,
+  now: number,
+): { index: number; endAt: number; setsAdded: number; finished: boolean } {
+  let i = index;
+  let end = endAt;
+  let setsAdded = 0;
+  while (i < steps.length) {
+    const secs = stepSeconds(w, steps[i]);
+    if (secs === 0 || now < end) break;
+    if (steps[i].kind === 'set') setsAdded++;
+    i++;
+    end += stepSeconds(w, steps[i]) * 1000;
+  }
+  return { index: i, endAt: end, setsAdded, finished: i >= steps.length };
+}

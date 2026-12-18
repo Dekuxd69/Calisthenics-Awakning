@@ -10,6 +10,7 @@ import React, { useMemo } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Celebration } from '../components/Celebration';
+import { Reminders } from '../components/Reminders';
 import { TiltProvider } from '../components/Tilt';
 import { ToastProvider } from '../components/Toast';
 import { StoreProvider, useStore } from '../store';
@@ -29,6 +30,8 @@ function Navigator() {
         <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
         <Stack.Screen name="skill/[id]" />
         <Stack.Screen name="warmup" options={{ animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="workout" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
+        <Stack.Screen name="pro" options={{ animation: 'slide_from_bottom', presentation: 'modal' }} />
         <Stack.Screen name="settings" />
       </Stack>
       <Celebration />
@@ -51,11 +54,14 @@ function Gate() {
   const [fontsLoaded, fontError] = useFonts({ Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold, Outfit_800ExtraBold });
   const loaded = ready && (fontsLoaded || !!fontError);
   return (
-    <ThemeRoot mode={state.settings.theme}>
+    <ThemeRoot mode={state.settings.theme} accent={state.settings.accent} reduceMotion={state.settings.reduceMotion}>
       {loaded ? (
-        <ToastProvider>
-          <Navigator />
-        </ToastProvider>
+        <TiltProvider>
+          <ToastProvider>
+            <Reminders />
+            <Navigator />
+          </ToastProvider>
+        </TiltProvider>
       ) : (
         <Loading />
       )}
@@ -67,9 +73,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StoreProvider>
-        <TiltProvider>
-          <Gate />
-        </TiltProvider>
+        <Gate />
       </StoreProvider>
     </SafeAreaProvider>
   );

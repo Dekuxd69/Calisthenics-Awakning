@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Avatar } from '../../components/Avatar';
 import { Illustration, Pictogram } from '../../components/art/Illustrations';
-import { type PoseId } from '../../components/art/poses';
+import { FOCUS_POSE } from '../../components/art/poses';
 import { Screen } from '../../components/Screen';
 import { useToast } from '../../components/Toast';
 import { Card, IconButton, IconDisc, ProgressBar, SectionHeader, T, tap, type IconName } from '../../components/ui';
@@ -21,7 +21,6 @@ const GOAL_ICON: Record<DailyGoal['kind'], IconName> = {
   protein: 'restaurant',
   custom: 'star',
 };
-const FOCUS_POSE: Record<DayFocus, PoseId> = { push: 'pushup', pull: 'pullup', legs: 'squat', rest: 'hollow' };
 
 function QuestRow({ goal, done, onToggle, onRemove }: { goal: DailyGoal; done: boolean; onToggle: () => void; onRemove?: () => void }) {
   const { c } = useTheme();

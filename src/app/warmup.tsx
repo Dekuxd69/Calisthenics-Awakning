@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Line, Path } from 'react-native-svg';
@@ -82,16 +83,43 @@ export default function Warmup() {
     [finish],
   );
 
-  // Tick based on wall clock so the timer stays right even if frames are dropped.
+  // Tick based on wall clock so the timer stays right even if frames are dropped or the app was in
+  // the background: time that ran past one move carries into the next ones instead of being lost.
   useEffect(() => {
     if (phase !== 'running') return;
     const id = setInterval(() => {
-      const remaining = Math.ceil((endAt.current - Date.now()) / 1000);
-      if (remaining <= 0) goTo(index + 1, true);
-      else setLeft(remaining);
+      const now = Date.now();
+      if (now < endAt.current) {
+        setLeft(Math.ceil((endAt.current - now) / 1000));
+        return;
+      }
+      let i = index;
+      let end = endAt.current;
+      while (now >= end && i < WARMUP.length) {
+        i++;
+        if (i < WARMUP.length) end += WARMUP[i].seconds * 1000;
+      }
+      if (i >= WARMUP.length) {
+        finish();
+        return;
+      }
+      tap();
+      endAt.current = end;
+      setIndex(i);
+      setLeft(Math.ceil((end - now) / 1000));
     }, 250);
     return () => clearInterval(id);
-  }, [phase, index, goTo]);
+  }, [phase, index, finish]);
+
+  // Keep the screen on while the timer runs, so the phone doesn't lock mid-move.
+  useEffect(() => {
+    if (phase !== 'running') return;
+    const tag = 'warmup';
+    activateKeepAwakeAsync(tag).catch(() => {});
+    return () => {
+      deactivateKeepAwake(tag).catch(() => {});
+    };
+  }, [phase]);
 
   const start = () => {
     endAt.current = Date.now() + left * 1000;
@@ -144,10 +172,10 @@ export default function Warmup() {
             Warmed up
           </T>
           <T color="dim" center style={{ marginTop: space.sm }}>
-            Quest complete. Go train.
+            Quest complete. Your body is ready.
           </T>
-          <Button label="Back to today" onPress={close} style={{ marginTop: space.xl, alignSelf: 'stretch' }} />
-          <Button label="Open skills" variant="secondary" onPress={() => router.replace('/skills')} style={{ marginTop: space.sm, alignSelf: 'stretch' }} />
+          <Button label="Start today's workout" icon="barbell" onPress={() => router.replace('/workout')} style={{ marginTop: space.xl, alignSelf: 'stretch' }} testID="warmup-to-workout" />
+          <Button label="Back to today" variant="secondary" onPress={close} style={{ marginTop: space.sm, alignSelf: 'stretch' }} />
         </View>
       ) : (
         <>
