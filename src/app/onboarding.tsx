@@ -21,7 +21,7 @@ import { ff, LIME, space, useStyles, useTheme, type Palette } from '../theme';
 export default function Onboarding() {
   const { c: colors } = useTheme();
   const styles = useStyles(makeStyles);
-  const { state, dispatch } = useStore();
+  const { state, dispatch, today } = useStore();
   const { edit } = useLocalSearchParams<{ edit?: string }>();
   const editing = edit === '1' && !!state.profile;
   const p = state.profile;
@@ -56,6 +56,7 @@ export default function Onboarding() {
         activity,
         diet,
       },
+      today,
     });
     if (editing && router.canGoBack()) router.back();
     else router.replace('/');

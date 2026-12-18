@@ -77,10 +77,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const level = useMemo(() => levelFromXp(state.xp), [state.xp]);
   const goals = useMemo(
-    () => generateGoals({ date: new Date(), profile: state.profile, level: level.level, progress: state.progress, custom: state.custom }),
+    () => generateGoals({
+        date: new Date(),
+        profile: state.profile,
+        level: level.level,
+        progress: state.progress,
+        custom: state.custom,
+        schedule: state.settings.schedule,
+      }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [today, state.profile, level.level, state.progress, state.custom],
+    [today, state.profile, level.level, state.progress, state.custom, state.settings.schedule],
   );
+
+  // Keep today's quest count in step with the list on screen, so streak "perfect" days stay right.
+  useEffect(() => {
+    if (ready && state.day.date === today && state.day.total !== goals.length) dispatch({ type: 'syncTotal', total: goals.length });
+  }, [ready, today, goals.length, state.day.date, state.day.total]);
 
   const value = useMemo<Store>(
     () => ({ state, dispatch, ready, today, goals, level, rank: rankForLevel(level.level) }),
