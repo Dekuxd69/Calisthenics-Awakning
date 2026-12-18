@@ -36,6 +36,16 @@ function Navigator() {
   );
 }
 
+/** Shown while saved progress and fonts load. Uses the saved theme so light mode doesn't flash black. */
+function Loading() {
+  const { c } = useTheme();
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
+      <ActivityIndicator color={c.primary} size="large" />
+    </View>
+  );
+}
+
 function Gate() {
   const { ready, state } = useStore();
   const [fontsLoaded, fontError] = useFonts({ Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold, Outfit_800ExtraBold });
@@ -47,9 +57,7 @@ function Gate() {
           <Navigator />
         </ToastProvider>
       ) : (
-        <View style={{ flex: 1, backgroundColor: '#0A0A0A', alignItems: 'center', justifyContent: 'center' }}>
-          <ActivityIndicator color="#C6F432" size="large" />
-        </View>
+        <Loading />
       )}
     </ThemeRoot>
   );
