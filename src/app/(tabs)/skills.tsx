@@ -11,7 +11,7 @@ import { useToast } from '../../components/Toast';
 import { Button, IconButton, Segmented, T, tap } from '../../components/ui';
 import { BRANCHES, canCompleteNextStage, SKILL_BY_ID, SKILLS, skillDepth, skillStatus, stagesDone, type BranchId, type Skill, type SkillStatus } from '../../lib/skills';
 import { useStore } from '../../store';
-import { ff, LIME, radius, space, useTheme } from '../../theme';
+import { ff, radius, space, useTheme } from '../../theme';
 
 const NODE = 76;
 const SWING = 80;
@@ -39,7 +39,7 @@ const PathNode = memo(function PathNode({ skill, status, done, current, offset, 
   const locked = status === 'locked';
   const mastered = status === 'mastered';
   const face = mastered || current ? c.primary : locked ? c.muted : c.surfaceHigh;
-  const edge = mastered || current ? '#7FA30F' : locked ? c.mutedEdge : c.border;
+  const edge = mastered || current ? c.primaryDeep : locked ? c.mutedEdge : c.border;
   const ink = mastered || current ? '#0A0A0A' : locked ? c.textFaint : c.primaryText;
   const total = skill.stages.length;
   const ring = NODE + 16;
@@ -101,9 +101,13 @@ const PathNode = memo(function PathNode({ skill, status, done, current, offset, 
 });
 
 function StartBubble() {
-  const { c } = useTheme();
+  const { c, reduceMotion } = useTheme();
   const bob = useRef(new Animated.Value(0)).current;
   useEffect(() => {
+    if (reduceMotion) {
+      bob.setValue(0);
+      return;
+    }
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(bob, { toValue: 1, duration: 700, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
@@ -112,7 +116,7 @@ function StartBubble() {
     );
     loop.start();
     return () => loop.stop();
-  }, [bob]);
+  }, [bob, reduceMotion]);
   return (
     <Animated.View pointerEvents="none" style={[styles.bubble, { transform: [{ translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }) }] }]}>
       <View style={[styles.bubbleBox, { backgroundColor: c.surface, borderColor: c.primary }]}>
@@ -241,7 +245,7 @@ export default function SkillPath() {
 
           {/* Branch goal */}
           <View style={[styles.goal, { backgroundColor: c.surface }]}>
-            <LayeredArt pose={BRANCH_POSE[branch]} color={LIME} size={120} state={branchMastered === ordered.length ? 'done' : 'open'} depth={6} sparkles surface={c.surfaceHigh} />
+            <LayeredArt pose={BRANCH_POSE[branch]} color={c.primary} size={120} state={branchMastered === ordered.length ? 'done' : 'open'} depth={6} sparkles surface={c.surfaceHigh} />
             <T v="label" color="faint" style={{ marginTop: space.md }}>
               BRANCH GOAL
             </T>

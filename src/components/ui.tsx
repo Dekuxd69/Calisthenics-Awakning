@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import React from 'react';
-import { Platform, Pressable, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { Animated, Easing, Platform, Pressable, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { ff, font, radius, space, useTheme } from '../theme';
 
 let hapticsOn = true;
@@ -118,14 +118,73 @@ export function IconButton({ icon, onPress, label, size = 44, testID, filled }: 
   );
 }
 
+/** Progress bar that glides to its new value (or jumps, with reduce motion on). */
 export function ProgressBar({ value, color, height = 8, track }: { value: number; color?: string; height?: number; track?: string }) {
-  const { c } = useTheme();
-  const pct = Math.max(0, Math.min(1, value)) * 100;
+  const { c, reduceMotion } = useTheme();
+  const target = Math.max(0, Math.min(1, value));
+  const anim = React.useRef(new Animated.Value(target)).current;
+  React.useEffect(() => {
+    if (reduceMotion) {
+      anim.setValue(target);
+      return;
+    }
+    Animated.timing(anim, { toValue: target, duration: 500, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [anim, target, reduceMotion]);
+  const width = anim.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
   return (
-    <View style={{ height, backgroundColor: track ?? c.surfaceHigh, borderRadius: height, overflow: 'hidden' }}>
-      <View style={{ width: `${pct}%`, height: '100%', backgroundColor: color ?? c.primary, borderRadius: height }} />
+    <View
+      accessibilityRole="progressbar"
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(target * 100) }}
+      style={{ height, backgroundColor: track ?? c.surfaceHigh, borderRadius: height, overflow: 'hidden' }}
+    >
+      <Animated.View style={{ width, height: '100%', backgroundColor: color ?? c.primary, borderRadius: height }} />
     </View>
   );
+}
+
+/** Fades and lifts its children in once, after `delay` ms. Used to stagger sections on a screen. */
+export function FadeIn({ children, delay = 0, style }: { children: React.ReactNode; delay?: number; style?: StyleProp<ViewStyle> }) {
+  const { reduceMotion } = useTheme();
+  const t = React.useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  React.useEffect(() => {
+    if (reduceMotion) {
+      t.setValue(1);
+      return;
+    }
+    Animated.timing(t, { toValue: 1, duration: 380, delay, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [t, delay, reduceMotion]);
+  return <Animated.View style={[{ opacity: t, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }, style]}>{children}</Animated.View>;
+}
+
+/** A number that counts up or down to its new value. */
+export function AnimatedNumber({ value, style }: { value: number; style?: StyleProp<TextStyle> }) {
+  const { reduceMotion } = useTheme();
+  const [shown, setShown] = React.useState(value);
+  const from = React.useRef(value);
+  React.useEffect(() => {
+    if (reduceMotion || from.current === value) {
+      from.current = value;
+      setShown(value);
+      return;
+    }
+    const start = from.current;
+    const began = Date.now();
+    const duration = 600;
+    const id = setInterval(() => {
+      const p = Math.min(1, (Date.now() - began) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setShown(Math.round(start + (value - start) * eased));
+      if (p >= 1) {
+        clearInterval(id);
+        from.current = value;
+      }
+    }, 32);
+    return () => {
+      clearInterval(id);
+      from.current = value;
+    };
+  }, [value, reduceMotion]);
+  return <Text style={style}>{shown.toLocaleString()}</Text>;
 }
 
 /** Segmented pill selector, like the Weight / Body Fat switch in the reference. */

@@ -4,6 +4,15 @@
 
 **iPhone:** the `-unsigned.ipa` must be signed before it installs. The free way is [Sideloadly](https://sideloadly.io) or [AltStore](https://altstore.io) with your own Apple ID (the app then runs for 7 days before you re-sign it). See the README for details.
 
+### New in v0.4.0
+- Guided workout player with set counters, hold and rest timers, and a summary at the end
+- Progress tab: weight chart and log, training heatmap and workout history
+- Daily training reminder at a time you choose
+- Settings: system theme, rest time, metric or imperial units, reduce motion, backup and restore
+- Pro upgrade: streak freezes, full history and insights, custom weekly plan, extra accent colours
+- Smoother animations, and the screen stays awake during workouts
+- Fixes: theme flash on launch, warm-up timer losing time in the background, tilt effect draining battery
+
 ### New in v0.3.0
 - Clean black and lime look with a new font, fewer words and bigger numbers
 - Skill tree is now a smooth Duolingo-style path instead of the laggy map

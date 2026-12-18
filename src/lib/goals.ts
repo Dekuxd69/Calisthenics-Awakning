@@ -1,6 +1,7 @@
 import { buildDietPlan } from './diet';
 import type { Profile } from './profile';
 import { SKILLS, stagesDone, skillStatus, type SkillProgress } from './skills';
+import { buildWorkout, workoutSummary } from './workouts';
 
 export type GoalKind = 'warmup' | 'train' | 'skill' | 'water' | 'protein' | 'custom';
 
@@ -19,11 +20,19 @@ export interface CustomGoal {
 
 export type DayFocus = 'push' | 'pull' | 'legs' | 'rest';
 
-/** Weekly rotation, Sunday = 0. */
-const ROTATION: DayFocus[] = ['rest', 'push', 'pull', 'legs', 'push', 'pull', 'legs'];
+/** Default weekly rotation, Sunday = 0. Pro users can change it. */
+export const DEFAULT_SCHEDULE: DayFocus[] = ['rest', 'push', 'pull', 'legs', 'push', 'pull', 'legs'];
 
-export function dayFocus(date: Date): DayFocus {
-  return ROTATION[date.getDay()];
+export const FOCUS_ORDER: DayFocus[] = ['push', 'pull', 'legs', 'rest'];
+
+/** Keeps a saved schedule valid: 7 known focus values, otherwise the default. */
+export function cleanSchedule(raw: unknown): DayFocus[] {
+  if (!Array.isArray(raw) || raw.length !== 7) return [...DEFAULT_SCHEDULE];
+  return raw.map((f, i) => (FOCUS_ORDER.includes(f as DayFocus) ? (f as DayFocus) : DEFAULT_SCHEDULE[i]));
+}
+
+export function dayFocus(date: Date, schedule: DayFocus[] = DEFAULT_SCHEDULE): DayFocus {
+  return (schedule[date.getDay()] ?? DEFAULT_SCHEDULE[date.getDay()]) as DayFocus;
 }
 
 export const FOCUS_LABEL: Record<DayFocus, string> = {
@@ -52,18 +61,8 @@ export function addDays(key: string, days: number): string {
 }
 
 function trainingGoal(focus: DayFocus, level: number): DailyGoal {
-  // Volume grows slowly with level so the goals keep up with you.
-  const bump = Math.min(10, Math.floor((level - 1) / 2));
-  switch (focus) {
-    case 'push':
-      return { id: 'train', kind: 'train', title: 'Push workout', detail: `4× ${6 + bump} push-ups · ${5 + bump} pike · 30s plank`, xp: 40 };
-    case 'pull':
-      return { id: 'train', kind: 'train', title: 'Pull workout', detail: `4× ${8 + bump} rows · ${20 + bump * 2}s hang · ${8 + bump} scap pulls`, xp: 40 };
-    case 'legs':
-      return { id: 'train', kind: 'train', title: 'Legs & core workout', detail: `4× ${15 + bump} squats · ${8 + bump} lunges · ${20 + bump * 2}s hollow`, xp: 40 };
-    default:
-      return { id: 'train', kind: 'train', title: 'Walk & stretch', detail: '20 min walk · 10 min stretch', xp: 25 };
-  }
+  const w = buildWorkout(focus, level);
+  return { id: 'train', kind: 'train', title: w.title, detail: workoutSummary(w), xp: w.xp };
 }
 
 /** The skill to practise today: the furthest along unlocked skill, preferring today's focus. */
@@ -91,8 +90,9 @@ export function generateGoals(opts: {
   level: number;
   progress: SkillProgress;
   custom: CustomGoal[];
+  schedule?: DayFocus[];
 }): DailyGoal[] {
-  const focus = dayFocus(opts.date);
+  const focus = dayFocus(opts.date, opts.schedule);
   const goals: DailyGoal[] = [
     { id: 'warmup', kind: 'warmup', title: 'Warm up', detail: '5 min guided', xp: 20 },
     trainingGoal(focus, opts.level),

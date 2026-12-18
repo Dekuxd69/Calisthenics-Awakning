@@ -9,6 +9,8 @@ export interface BadgeInput {
   questsDone: number;
   chests: number;
   bestStreak: number;
+  workouts: number;
+  weighIns: number;
 }
 
 export interface Badge {
@@ -29,6 +31,10 @@ export const BADGES: Badge[] = [
   { id: 'first-quest', name: 'First Step', hint: 'Finish a quest', icon: 'footsteps', color: '#34D399', check: (s) => s.questsDone >= 1 },
   { id: 'warm-1', name: 'Warmed Up', hint: 'Do a warm-up', icon: 'flame', color: '#F97316', check: (s) => s.warmups >= 1 },
   { id: 'warm-10', name: 'Ritual', hint: '10 warm-ups', icon: 'bonfire', color: '#F97316', check: (s) => s.warmups >= 10 },
+  { id: 'workout-1', name: 'First Session', hint: 'Finish a guided workout', icon: 'barbell', color: '#C6F432', check: (s) => s.workouts >= 1 },
+  { id: 'workout-10', name: 'Dedicated', hint: '10 guided workouts', icon: 'fitness', color: '#C6F432', check: (s) => s.workouts >= 10 },
+  { id: 'workout-50', name: 'Machine', hint: '50 guided workouts', icon: 'hardware-chip', color: '#22D3EE', check: (s) => s.workouts >= 50 },
+  { id: 'weigh-7', name: 'Tracker', hint: 'Log your weight 7 times', icon: 'analytics', color: '#38BDF8', check: (s) => s.weighIns >= 7 },
   { id: 'chest-1', name: 'Treasure', hint: 'Open a daily chest', icon: 'gift', color: '#FBBF24', check: (s) => s.chests >= 1 },
   { id: 'streak-3', name: 'On Fire', hint: '3 day streak', icon: 'flash', color: '#FBBF24', check: (s) => s.bestStreak >= 3 },
   { id: 'streak-7', name: 'Week Warrior', hint: '7 day streak', icon: 'calendar', color: '#FBBF24', check: (s) => s.bestStreak >= 7 },

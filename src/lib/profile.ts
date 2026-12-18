@@ -28,25 +28,35 @@ export const ACTIVITY_LABEL: Record<Activity, string> = {
 };
 export const DIET_LABEL: Record<DietType, string> = { nonveg: 'Eat everything', veg: 'Vegetarian', vegan: 'Vegan' };
 
-/** Returns an error message per invalid field. An empty object means the input is valid. */
-export function validateProfile(p: {
-  name: string;
-  age: string;
-  heightCm: string;
-  weightKg: string;
-}): Partial<Record<'name' | 'age' | 'heightCm' | 'weightKg', string>> {
+/**
+ * Returns an error message per invalid field. An empty object means the input is valid.
+ * With imperial units, height is typed in inches and weight in pounds.
+ */
+export function validateProfile(
+  p: { name: string; age: string; heightCm: string; weightKg: string },
+  units: 'metric' | 'imperial' = 'metric',
+): Partial<Record<'name' | 'age' | 'heightCm' | 'weightKg', string>> {
   const errors: Partial<Record<'name' | 'age' | 'heightCm' | 'weightKg', string>> = {};
   if (!p.name.trim()) errors.name = 'Tell us what to call you.';
-  const check = (key: 'age' | 'heightCm' | 'weightKg', label: string, unit: string) => {
+  const imperial = units === 'imperial';
+  // Factor from the typed unit to the stored unit.
+  const factor = { age: 1, heightCm: imperial ? 2.54 : 1, weightKg: imperial ? 0.45359237 : 1 };
+  const unitLabel = { age: '', heightCm: imperial ? ' in' : ' cm', weightKg: imperial ? ' lb' : ' kg' };
+  const check = (key: 'age' | 'heightCm' | 'weightKg', label: string) => {
     const raw = p[key].trim().replace(',', '.');
     const n = Number(raw);
     const { min, max } = LIMITS[key];
+    const stored = n * factor[key];
     if (!raw || !Number.isFinite(n)) errors[key] = `Enter your ${label}.`;
-    else if (n < min || n > max) errors[key] = `${label[0].toUpperCase()}${label.slice(1)} must be between ${min} and ${max}${unit}.`;
+    else if (stored < min - 0.01 || stored > max + 0.01) {
+      const lo = Math.ceil(min / factor[key]);
+      const hi = Math.floor(max / factor[key]);
+      errors[key] = `${label[0].toUpperCase()}${label.slice(1)} must be between ${lo} and ${hi}${unitLabel[key]}.`;
+    }
   };
-  check('age', 'age', '');
-  check('heightCm', 'height', ' cm');
-  check('weightKg', 'weight', ' kg');
+  check('age', 'age');
+  check('heightCm', 'height');
+  check('weightKg', 'weight');
   return errors;
 }
 

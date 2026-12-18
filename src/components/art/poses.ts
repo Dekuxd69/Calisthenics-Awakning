@@ -195,3 +195,6 @@ export const SKILL_POSE: Record<string, PoseId> = {
 };
 
 export const BRANCH_POSE: Record<string, PoseId> = { push: 'planche', pull: 'frontLever', core: 'humanFlag' };
+
+/** Picture for each training focus. */
+export const FOCUS_POSE: Record<'push' | 'pull' | 'legs' | 'rest', PoseId> = { push: 'pushup', pull: 'pullup', legs: 'squat', rest: 'hollow' };

@@ -10,7 +10,7 @@ import { Pictogram } from '../../components/art/Illustrations';
 import { Button, Card, IconButton, SectionHeader, T, tap } from '../../components/ui';
 import { BRANCHES, canCompleteNextStage, canUndoLastStage, dependents, SKILL_BY_ID, skillStatus, stagesDone } from '../../lib/skills';
 import { useStore } from '../../store';
-import { ff, LIME, radius, space, useTheme } from '../../theme';
+import { ff, radius, space, useTheme } from '../../theme';
 
 export default function SkillDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -62,7 +62,7 @@ export default function SkillDetail() {
       <IconButton icon="chevron-back" label="Back" onPress={back} />
 
       <View style={styles.hero}>
-        <LayeredArt pose={SKILL_POSE[skill.id]} color={LIME} size={190} state={status === 'mastered' ? 'done' : locked ? 'locked' : 'open'} sparkles depth={9} surface={c.surface} />
+        <LayeredArt pose={SKILL_POSE[skill.id]} color={c.primary} size={190} state={status === 'mastered' ? 'done' : locked ? 'locked' : 'open'} sparkles depth={9} surface={c.surface} />
         <T v="label" color="lime" style={{ marginTop: space.md }}>
           {branch.name.toUpperCase()} · TIER {skill.tier}
         </T>
@@ -110,7 +110,7 @@ export default function SkillDetail() {
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: isDone, disabled: !isNext && !isLastDone }}
                   accessibilityLabel={`Stage ${i + 1}: ${st.name}, ${st.target}`}
-                  style={({ pressed }) => [styles.node, { backgroundColor: color, borderBottomColor: isDone || isNext ? '#7FA30F' : c.mutedEdge }, pressed && { transform: [{ translateY: 2 }] }]}
+                  style={({ pressed }) => [styles.node, { backgroundColor: color, borderBottomColor: isDone || isNext ? c.primaryDeep : c.mutedEdge }, pressed && { transform: [{ translateY: 2 }] }]}
                 >
                   {isDone ? <Ionicons name="checkmark" size={26} color={c.onPrimary} /> : isNext ? <Ionicons name="star" size={22} color={c.onPrimary} /> : <Ionicons name="lock-closed" size={18} color={c.textFaint} />}
                 </Pressable>

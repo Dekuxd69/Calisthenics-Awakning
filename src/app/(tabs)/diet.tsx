@@ -7,6 +7,7 @@ import { Screen } from '../../components/Screen';
 import { Button, Card, IconButton, IconDisc, Pill, SectionHeader, T, tap } from '../../components/ui';
 import { buildDietPlan } from '../../lib/diet';
 import { GOAL_LABEL } from '../../lib/profile';
+import { displayWeight, weightUnit } from '../../lib/units';
 import { useStore } from '../../store';
 import { ff, radius, space, useTheme, type Palette } from '../../theme';
 
@@ -59,7 +60,7 @@ function MacroRing({ p, cb, f, kcal }: { p: number; cb: number; f: number; kcal:
 }
 
 /** Ruler gauge with the needle on your weight, like the weight picker in the reference. */
-function WeightRuler({ kg }: { kg: number }) {
+function WeightRuler({ kg, unit }: { kg: number; unit: string }) {
   const { c } = useTheme();
   const w = 320;
   const h = 64;
@@ -76,7 +77,7 @@ function WeightRuler({ kg }: { kg: number }) {
     <View style={{ alignItems: 'center' }}>
       <Text style={{ color: c.text, fontFamily: ff.semibold, fontSize: 44, letterSpacing: -1.5 }}>
         {kg}
-        <Text style={{ color: c.textFaint, fontSize: 18, fontFamily: ff.medium }}> kg</Text>
+        <Text style={{ color: c.textFaint, fontSize: 18, fontFamily: ff.medium }}> {unit}</Text>
       </Text>
       <Svg width="100%" height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet">
         {ticks}
@@ -137,7 +138,13 @@ export default function Diet() {
       </Card>
 
       <Card style={{ marginTop: space.md, paddingHorizontal: space.md }}>
-        <WeightRuler kg={profile.weightKg} />
+        <WeightRuler kg={displayWeight(profile.weightKg, state.settings.units)} unit={weightUnit(state.settings.units)} />
+        <Pressable onPress={() => router.push('/progress')} accessibilityRole="button" style={{ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: space.sm }} testID="diet-log-weight">
+          <Ionicons name="add-circle" size={18} color={c.primaryText} />
+          <T v="bodyStrong" color="lime">
+            Log today&apos;s weight
+          </T>
+        </Pressable>
       </Card>
 
       <View style={styles.tiles}>
